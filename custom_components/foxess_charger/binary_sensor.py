@@ -13,8 +13,8 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
-from .__init__ import FoxESSChargerCoordinator
+from .const import DOMAIN, DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL
+from . import FoxESSChargerCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -78,7 +78,7 @@ class FoxESSBinarySensor(CoordinatorEntity, BinarySensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="FoxESS Charger", manufacturer="FoxESS", model="A011",
+            name=DEVICE_NAME, manufacturer=DEVICE_MANUFACTURER, model=DEVICE_MODEL,
         )
 
     @property

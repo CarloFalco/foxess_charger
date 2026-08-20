@@ -53,7 +53,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 class FoxESSChargerCoordinator(DataUpdateCoordinator):
-    """Coordinator: pollt alle Modbus-Register des Chargers."""
+    """Polls every Modbus register block exposed by the charger."""
 
     def __init__(self, hass: HomeAssistant, client: FoxESSModbusClient,
                  scan_interval: int) -> None:
@@ -72,7 +72,7 @@ class FoxESSChargerCoordinator(DataUpdateCoordinator):
     def _fetch(self) -> dict:
         data: dict = {}
 
-        # ── 0x1000–0x1015: 22 Status-Register ────────────────────────────────
+        # -- 0x1000-0x1015: 22 read-only status registers ---------------------
         regs = self.client.read_registers(0x1000, 22)
         if regs and len(regs) >= 22:
             data["device_address"]  = regs[0]
@@ -100,7 +100,7 @@ class FoxESSChargerCoordinator(DataUpdateCoordinator):
         else:
             _LOGGER.warning("Could not read status registers 0x1000–0x1015")
 
-        # ── 0x1016/0x1018/0x101A/0x101C: UINT32 Register ─────────────────────
+        # -- 0x1016/0x1018/0x101A/0x101C: UINT32 registers (2 words each) -----
         for key, addr in [
             ("current_energy_raw", 0x1016),
             ("total_energy_raw",   0x1018),
@@ -111,7 +111,7 @@ class FoxESSChargerCoordinator(DataUpdateCoordinator):
             if val is not None:
                 data[key] = val
 
-        # ── 0x3000–0x300B: R/W Config Register ───────────────────────────────
+        # -- 0x3000-0x300B: read/write configuration registers ----------------
         cfg = self.client.read_registers(0x3000, 12)
         if cfg and len(cfg) >= 12:
             data["work_mode"]                = cfg[0]
@@ -121,7 +121,7 @@ class FoxESSChargerCoordinator(DataUpdateCoordinator):
             data["allowed_charge_energy"]    = cfg[4]
             data["time_validity"]            = cfg[5]
             data["default_current_raw"]      = cfg[6]
-            # cfg[7..9] reserviert
+            # cfg[7..9] reserved
             data["auto_phase_switch"]        = cfg[10]
             data["min_switch_interval"]      = cfg[11]
         else:

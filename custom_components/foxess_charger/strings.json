@@ -13,7 +13,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the charger. Please check the IP address and port.",
+      "cannot_connect": "Failed to connect to the charger. Check the IP address, the port and that Modbus TCP is enabled on the device.",
       "unknown": "Unexpected error occurred"
     },
     "abort": {
@@ -26,8 +26,12 @@
         "title": "Fox ESS Charger Options",
         "data": {
           "scan_interval": "Scan Interval (seconds)"
-        }
+        },
+        "description": "How often Home Assistant reads the charger registers."
       }
+    },
+    "error": {
+      "scan_interval_too_low": "The scan interval must be at least 5 seconds."
     }
   },
   "entity": {

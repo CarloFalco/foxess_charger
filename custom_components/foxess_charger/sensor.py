@@ -18,8 +18,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .const import DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL
 from .const import DOMAIN, STATUS_MAP, CP_STATUS_MAP, WORK_MODE_MAP, PHASE_SEQ_MAP, STOP_REASON_MAP
-from .__init__ import FoxESSChargerCoordinator
+from . import FoxESSChargerCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -211,10 +212,6 @@ SENSORS: tuple[FoxESSChargerSensorDescription, ...] = (
     ),
 )
 
-DEVICE_INFO_TEMPLATE = DeviceInfo(
-    manufacturer="FoxESS", model="A011 EV Charger",
-)
-
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry,
@@ -237,7 +234,7 @@ class FoxESSChargerSensor(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="FoxESS Charger", manufacturer="FoxESS", model="A011",
+            name=DEVICE_NAME, manufacturer=DEVICE_MANUFACTURER, model=DEVICE_MODEL,
         )
 
     @property

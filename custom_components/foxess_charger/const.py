@@ -3,6 +3,11 @@ from homeassistant.const import Platform
 
 DOMAIN = "foxess_charger"
 
+# ── Device Info ───────────────────────────────────────────────────────────────
+DEVICE_NAME         = "FoxESS Charger"
+DEVICE_MANUFACTURER = "FoxESS"
+DEVICE_MODEL        = "EV Charger (Modbus TCP)"
+
 PLATFORMS = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
@@ -20,6 +25,7 @@ CONF_SLAVE_ID = "slave_id"
 DEFAULT_PORT          = 1502
 DEFAULT_SLAVE_ID      = 1
 DEFAULT_SCAN_INTERVAL = 10
+MIN_SCAN_INTERVAL     = 5
 
 # ── Read-Only Input Registers (0x1000–0x101C) ─────────────────────────────────
 REG_DEVICE_ADDRESS  = 0x1000

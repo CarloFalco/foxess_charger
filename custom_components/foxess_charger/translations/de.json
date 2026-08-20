@@ -13,7 +13,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Verbindung zum Charger fehlgeschlagen. Bitte überprüfen Sie IP-Adresse und Port.",
+      "cannot_connect": "Verbindung zum Charger fehlgeschlagen. Bitte IP-Adresse, Port und die Modbus-TCP-Freigabe am Gerät prüfen.",
       "unknown": "Ein unerwarteter Fehler ist aufgetreten"
     },
     "abort": {
@@ -26,8 +26,12 @@
         "title": "Fox ESS Charger Optionen",
         "data": {
           "scan_interval": "Aktualisierungsintervall (Sekunden)"
-        }
+        },
+        "description": "Wie oft Home Assistant die Register des Chargers ausliest."
       }
+    },
+    "error": {
+      "scan_interval_too_low": "Das Aktualisierungsintervall muss mindestens 5 Sekunden betragen."
     }
   },
   "entity": {

@@ -9,8 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .const import DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL
 from .const import DOMAIN, REG_CHARGING_CONTROL, REG_LOCK_CONTROL, REG_AUTO_PHASE_SWITCH
-from .__init__ import FoxESSChargerCoordinator
+from . import FoxESSChargerCoordinator
 from .modbus_client import FoxESSModbusClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ async def async_setup_entry(
 def _device_info(entry: ConfigEntry) -> DeviceInfo:
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name="FoxESS Charger", manufacturer="FoxESS", model="A011",
+        name=DEVICE_NAME, manufacturer=DEVICE_MANUFACTURER, model=DEVICE_MODEL,
     )
 
 
@@ -60,7 +61,8 @@ class FoxESSChargingSwitch(SwitchEntity):
             self._client.write_holding_register, REG_CHARGING_CONTROL, 1
         )
         if success:
-            self._coordinator.data["status"] = 3
+            if self._coordinator.data is not None:
+                self._coordinator.data["status"] = 3
             self.async_write_ha_state()
         await self._coordinator.async_request_refresh()
 
@@ -69,7 +71,8 @@ class FoxESSChargingSwitch(SwitchEntity):
             self._client.write_holding_register, REG_CHARGING_CONTROL, 2
         )
         if success:
-            self._coordinator.data["status"] = 5
+            if self._coordinator.data is not None:
+                self._coordinator.data["status"] = 5
             self.async_write_ha_state()
         await self._coordinator.async_request_refresh()
 
@@ -92,7 +95,7 @@ class FoxESSLockSwitch(SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        # 0x100F: 0 = unlocked, alles andere = locked (Bitmask/Mehrfachwert)
+        # 0x100F: 0 = unlocked, any other value = locked (bitmask/multi-value)
         val = (self._coordinator.data or {}).get("lock_status")
         return val not in (None, 0)
 
@@ -103,7 +106,7 @@ class FoxESSLockSwitch(SwitchEntity):
         )
         if not success:
             _LOGGER.error("FoxESS Lock: Write FAILED")
-        # Kein optimistisches Update – echter Wert vom Gerät abwarten
+        # No optimistic update - wait for the real value from the device
         await self._coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs) -> None:
@@ -113,7 +116,7 @@ class FoxESSLockSwitch(SwitchEntity):
         )
         if not success:
             _LOGGER.error("FoxESS Lock: Write FAILED")
-        # Kein optimistisches Update – echter Wert vom Gerät abwarten
+        # No optimistic update - wait for the real value from the device
         await self._coordinator.async_request_refresh()
 
 
@@ -142,7 +145,8 @@ class FoxESSAutoPhaseSwitchSwitch(SwitchEntity):
             self._client.write_holding_register, REG_AUTO_PHASE_SWITCH, 1
         )
         if success:
-            self._coordinator.data["auto_phase_switch"] = 1
+            if self._coordinator.data is not None:
+                self._coordinator.data["auto_phase_switch"] = 1
             self.async_write_ha_state()
         await self._coordinator.async_request_refresh()
 
@@ -151,6 +155,7 @@ class FoxESSAutoPhaseSwitchSwitch(SwitchEntity):
             self._client.write_holding_register, REG_AUTO_PHASE_SWITCH, 0
         )
         if success:
-            self._coordinator.data["auto_phase_switch"] = 0
+            if self._coordinator.data is not None:
+                self._coordinator.data["auto_phase_switch"] = 0
             self.async_write_ha_state()
         await self._coordinator.async_request_refresh()

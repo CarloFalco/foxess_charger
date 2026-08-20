@@ -9,8 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .const import DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL
 from .const import DOMAIN, REG_WORK_MODE, REG_PHASE_SWITCHING, WORK_MODE_MAP, PHASE_SEQ_MAP
-from .__init__ import FoxESSChargerCoordinator
+from . import FoxESSChargerCoordinator
 from .modbus_client import FoxESSModbusClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ async def async_setup_entry(
 def _device_info(entry: ConfigEntry) -> DeviceInfo:
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name="FoxESS Charger", manufacturer="FoxESS", model="A011",
+        name=DEVICE_NAME, manufacturer=DEVICE_MANUFACTURER, model=DEVICE_MODEL,
     )
 
 
@@ -65,7 +66,8 @@ class FoxESSWorkModeSelect(SelectEntity):
             self._client.write_holding_register, REG_WORK_MODE, value  # ← REG_WORK_MODE (FC 0x10)
         )
         if success:
-            self._coordinator.data["work_mode"] = value
+            if self._coordinator.data is not None:
+                self._coordinator.data["work_mode"] = value
             self.async_write_ha_state()
         else:
             _LOGGER.error("FoxESS: Work Mode write FAILED for option=%s", option)
@@ -103,7 +105,8 @@ class FoxESSPhaseSelect(SelectEntity):
             self._client.write_holding_register, REG_PHASE_SWITCHING, value  # ← FC 0x06 (W-Only)
         )
         if success:
-            self._coordinator.data["phase_sequence"] = value
+            if self._coordinator.data is not None:
+                self._coordinator.data["phase_sequence"] = value
             self.async_write_ha_state()
         else:
             _LOGGER.error("FoxESS: Phase Sequence write FAILED")

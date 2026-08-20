@@ -13,13 +13,13 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
-    DOMAIN,
+    DOMAIN, DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL,
     REG_MAX_CHARGING_CURRENT, REG_MAX_CHARGING_POWER,
     REG_ALLOWED_CHARGE_TIME,  REG_ALLOWED_CHARGE_ENERGY,
     REG_TIME_VALIDITY,        REG_DEFAULT_CURRENT,
     REG_MIN_SWITCH_INTERVAL,
 )
-from .__init__ import FoxESSChargerCoordinator
+from . import FoxESSChargerCoordinator
 from .modbus_client import FoxESSModbusClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,10 +119,10 @@ class FoxESSNumber(NumberEntity):
         self._attr_unique_id   = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="FoxESS Charger",
-            manufacturer="FoxESS",
-            model="A011",
-        )  # ← diese schließende Klammer fehlte
+            name=DEVICE_NAME,
+            manufacturer=DEVICE_MANUFACTURER,
+            model=DEVICE_MODEL,
+        )
 
     @property
     def available(self) -> bool:
@@ -146,7 +146,8 @@ class FoxESSNumber(NumberEntity):
             self._client.write_holding_register, desc.register, raw
         )
         if success:
-            self._coordinator.data[desc.data_key] = raw
+            if self._coordinator.data is not None:
+                self._coordinator.data[desc.data_key] = raw
             self.async_write_ha_state()
         else:
             _LOGGER.error("FoxESS: Write failed for %s", desc.key)

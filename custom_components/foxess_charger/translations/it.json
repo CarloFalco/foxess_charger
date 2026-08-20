@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurazione FoxESS EV Charger",
+        "description": "Inserisci i dati di connessione Modbus TCP della tua wallbox FoxESS.",
+        "data": {
+          "host": "Indirizzo IP",
+          "port": "Porta",
+          "slave_id": "Modbus Slave ID"
+        },
+        "data_description": {
+          "host": "L'IP che il router ha assegnato alla wallbox (consigliato riservarlo tramite DHCP).",
+          "port": "Porta Modbus TCP, tipicamente 1502 (in alcuni firmware 502).",
+          "slave_id": "Indirizzo Modbus del dispositivo, normalmente 1."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connessione alla wallbox fallita. Verifica indirizzo IP, porta e che il Modbus TCP sia abilitato sul dispositivo.",
+      "unknown": "Si è verificato un errore imprevisto"
+    },
+    "abort": {
+      "already_configured": "Dispositivo già configurato"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni FoxESS Charger",
+        "description": "Ogni quanto Home Assistant legge i registri della wallbox.",
+        "data": {
+          "scan_interval": "Intervallo di aggiornamento (secondi)"
+        }
+      }
+    },
+    "error": {
+      "scan_interval_too_low": "L'intervallo di aggiornamento deve essere di almeno 5 secondi."
+    }
+  }
+}
