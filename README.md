@@ -303,6 +303,27 @@ Registri usati dall'integrazione (Modbus TCP, function code `0x03` in lettura).
 
 ---
 
+## 🧮 Quale versione è installata
+
+Tre modi, dal più rapido al più completo:
+
+1. **Entità dedicata.** L'integrazione espone il sensore diagnostico
+   `sensor.foxess_charger_integration_version`, che riporta la versione presa dal
+   `manifest.json` della copia realmente in esecuzione. Lo trovi in
+   *Impostazioni → Dispositivi e servizi → FoxESS Charger → Diagnostica*.
+2. **Download diagnostics.** Sulla pagina dell'integrazione, menù ⋮ → *Scarica diagnostica*.
+   Il JSON contiene `integration_version`, lo stato del coordinator e l'ultimo blocco di
+   registri letti: è l'allegato giusto per una segnalazione.
+3. **Pagina del dispositivo.** Il campo *Firmware* mostra la versione del firmware **della
+   wallbox** (registro `0x1001`), da non confondere con quella dell'integrazione.
+
+> ⚠️ **Il numero di versione è affidabile solo se il tag Git e il `manifest.json`
+> restano allineati.** HACS mostra il nome del **tag** della release installata, mentre Home
+> Assistant legge il campo `version` del manifest: se i due divergono vedrai due numeri
+> diversi per la stessa installazione. Regola pratica: prima si aggiorna `manifest.json`,
+> poi si crea il tag con lo stesso numero preceduto da `v` minuscola (`v2.2.0`), infine si
+> pubblica la release **su quel tag**, usandolo anche come titolo.
+
 ## 🖼️ Icona dell'integrazione in Home Assistant
 
 Se in *Impostazioni → Dispositivi e servizi* vedi l'icona generica al posto del logo:

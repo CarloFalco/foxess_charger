@@ -9,18 +9,18 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    EntityCategory,
     UnitOfElectricCurrent, UnitOfElectricPotential,
-    UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime,
+    UnitOfEnergy, UnitOfPower, UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL
 from .const import DOMAIN, STATUS_MAP, CP_STATUS_MAP, WORK_MODE_MAP, PHASE_SEQ_MAP, STOP_REASON_MAP
 from . import FoxESSChargerCoordinator
+from .device import build_device_info
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -217,10 +217,16 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: FoxESSChargerCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-    async_add_entities([
+    stored = hass.data[DOMAIN][entry.entry_id]
+    coordinator: FoxESSChargerCoordinator = stored["coordinator"]
+
+    entities: list[SensorEntity] = [
         FoxESSChargerSensor(coordinator, desc, entry) for desc in SENSORS
-    ])
+    ]
+    entities.append(
+        FoxESSIntegrationVersionSensor(coordinator, entry, stored.get("version"))
+    )
+    async_add_entities(entities)
 
 
 class FoxESSChargerSensor(CoordinatorEntity, SensorEntity):
@@ -232,13 +238,29 @@ class FoxESSChargerSensor(CoordinatorEntity, SensorEntity):
         super().__init__(coordinator)
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=DEVICE_NAME, manufacturer=DEVICE_MANUFACTURER, model=DEVICE_MODEL,
-        )
+        self._attr_device_info = build_device_info(entry, coordinator)
 
     @property
     def native_value(self) -> StateType:
         if self.coordinator.data and self.entity_description.value_fn:
             return self.entity_description.value_fn(self.coordinator.data)
         return None
+
+
+class FoxESSIntegrationVersionSensor(SensorEntity):
+    """Reports the version of this custom integration, straight from its manifest."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Integration Version"
+    _attr_icon = "mdi:package-variant"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        coordinator: FoxESSChargerCoordinator,
+        entry: ConfigEntry,
+        version: str | None,
+    ) -> None:
+        self._attr_unique_id = f"{entry.entry_id}_integration_version"
+        self._attr_native_value = version or "unknown"
+        self._attr_device_info = build_device_info(entry, coordinator)

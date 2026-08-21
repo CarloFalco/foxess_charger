@@ -6,12 +6,11 @@ import logging
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DEVICE_NAME, DEVICE_MANUFACTURER, DEVICE_MODEL
 from .const import DOMAIN, REG_CHARGING_CONTROL, REG_LOCK_CONTROL, REG_AUTO_PHASE_SWITCH
 from . import FoxESSChargerCoordinator
+from .device import build_device_info
 from .modbus_client import FoxESSModbusClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,13 +28,6 @@ async def async_setup_entry(
     ])
 
 
-def _device_info(entry: ConfigEntry) -> DeviceInfo:
-    return DeviceInfo(
-        identifiers={(DOMAIN, entry.entry_id)},
-        name=DEVICE_NAME, manufacturer=DEVICE_MANUFACTURER, model=DEVICE_MODEL,
-    )
-
-
 class FoxESSChargingSwitch(SwitchEntity):
     _attr_has_entity_name = True
     _attr_icon = "mdi:ev-plug-type2"
@@ -46,7 +38,7 @@ class FoxESSChargingSwitch(SwitchEntity):
         self._client      = client
         self._attr_unique_id   = f"{entry.entry_id}_charging"
         self._attr_name        = "Charging"
-        self._attr_device_info = _device_info(entry)
+        self._attr_device_info = build_device_info(entry, coordinator)
 
     @property
     def available(self) -> bool:
@@ -87,7 +79,7 @@ class FoxESSLockSwitch(SwitchEntity):
         self._client      = client
         self._attr_unique_id   = f"{entry.entry_id}_lock"
         self._attr_name        = "Lock"
-        self._attr_device_info = _device_info(entry)
+        self._attr_device_info = build_device_info(entry, coordinator)
 
     @property
     def available(self) -> bool:
@@ -130,7 +122,7 @@ class FoxESSAutoPhaseSwitchSwitch(SwitchEntity):
         self._client      = client
         self._attr_unique_id   = f"{entry.entry_id}_auto_phase_switch"
         self._attr_name        = "Auto Phase Switch"
-        self._attr_device_info = _device_info(entry)
+        self._attr_device_info = build_device_info(entry, coordinator)
 
     @property
     def available(self) -> bool:
