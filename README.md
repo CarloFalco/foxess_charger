@@ -303,6 +303,18 @@ Registri usati dall'integrazione (Modbus TCP, function code `0x03` in lettura).
 
 ---
 
+## 🖼️ Icona dell'integrazione in Home Assistant
+
+Se in *Impostazioni → Dispositivi e servizi* vedi l'icona generica al posto del logo:
+è il comportamento normale di ogni integrazione personalizzata. Home Assistant carica i
+loghi esclusivamente dalla CDN `brands.home-assistant.io`, non dal repository
+dell'integrazione, e non offre alcun modo per sovrascriverli in locale.
+
+Il set di immagini già conforme alle regole si trova in
+[`brands/custom_integrations/foxess_charger/`](brands/custom_integrations/foxess_charger):
+basta aprire una pull request su [`home-assistant/brands`](https://github.com/home-assistant/brands)
+per far comparire il logo. Istruzioni passo passo in [`brands/README.md`](brands/README.md).
+
 ## 🤝 Crediti
 
 Lavoro basato sull'integrazione originale di
