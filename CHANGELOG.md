@@ -16,6 +16,6 @@ Prima versione della nuova integrazione **Elite Charger (FoxESS)**, dominio `eli
 
 ## 2.x — legacy (Modbus TCP)
 
-Integrazione locale via Modbus TCP, dominio `foxess_charger`. **Abbandonata** a favore della
-strada usata dall'app ufficiale (cloud FoxESS). Ultimo stato del codice nel tag `legacy-modbus`;
-release e tag `v2.1.0`, `V2.1.1`, `v2.2.0` restano solo come archivio.
+Integrazione locale via Modbus TCP, dominio `foxess_charger`. **Abbandonata** perché la
+colonnina non era compatibile con Modbus. Ultimo stato del codice nel tag `legacy-modbus`;
+Le vecchie release e i tag 2.x sono stati rimossi da GitHub.

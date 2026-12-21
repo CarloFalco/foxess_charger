@@ -24,8 +24,8 @@ ricostruito dall'analisi dell'app Android 2.5.18 ed è documentato in
 > [!IMPORTANT]
 > **Ripartenza da zero: versione 0.1.0.**
 > Questa è una riscrittura completa. Le versioni 2.x di questo repository erano
-> un'integrazione **Modbus TCP locale** (dominio `foxess_charger`), ora abbandonata a favore
-> della strada usata dall'app ufficiale. Questa versione usa un dominio nuovo,
+> un'integrazione **Modbus TCP locale** (dominio `foxess_charger`), abbandonata perché la
+> colonnina non era compatibile con Modbus. Questa versione usa un dominio nuovo,
 > `elite_charger`, e **non riprende** né configurazione né entità della vecchia.
 > Se avevi installato la 2.x: rimuovila da *Dispositivi e servizi*, cancella
 > `config/custom_components/foxess_charger/` e poi installa questa.
@@ -99,14 +99,18 @@ cloud. Per un controllo senza cloud vedi [OCPP](#-alternativa-locale-ocpp).
 > *add-on*) sono container gestiti dal Supervisor. Questo repository è
 > un'**integrazione personalizzata**: si installa da **HACS** e poi compare in
 > *Impostazioni → Dispositivi e servizi*.
+>
+> Se lo aggiungi in *Impostazioni → App → Store delle app → Repository* ottieni l'errore
+> **"… is not a valid app repository"**: è il posto sbagliato, va aggiunto in HACS come
+> descritto qui sotto. Se non hai HACS, installalo prima seguendo
+> [la guida ufficiale](https://hacs.xyz/docs/use/).
 
 ### Opzione A: HACS (consigliata)
 
 1. In Home Assistant apri **HACS**.
 2. Menu ⋮ in alto a destra → **Repository personalizzati**.
 3. Incolla `https://github.com/CarloFalco/foxess_charger`, tipo **Integrazione**, conferma.
-4. Cerca **Elite Charger (FoxESS)**, aprila e premi **Scarica**. Controlla che la versione
-   proposta sia la **0.1.0** o successiva: le 2.x sono la vecchia integrazione Modbus.
+4. Cerca **Elite Charger (FoxESS)**, aprila e premi **Scarica**.
 5. **Riavvia Home Assistant.**
 
 ### Opzione B: manuale
@@ -211,6 +215,7 @@ automation:
 
 | Sintomo | Cosa controllare |
 |---|---|
+| *"… is not a valid app repository"* | Hai aggiunto l'URL nello store delle App (ex add-on). Va aggiunto in **HACS → Repository personalizzati**, tipo *Integrazione*. |
 | *Nessuna colonnina collegata al cloud* | La colonnina è sul Wi‑Fi? Nell'app, a Bluetooth spento, deve rispondere. |
 | Stato **Offline** | La colonnina ha perso il Wi‑Fi (segnale debole, router riavviato). Controlla nell'app. |
 | Potenza ferma, stato che si aggiorna solo ogni minuto | Il WebSocket è caduto (attributo `websocket: false` sul sensore Stato). Si ricollega da solo. Se resta così, controlla che Home Assistant raggiunga Internet. |
