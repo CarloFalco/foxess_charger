@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+* **Modalità di lavoro**: si cambia solo con la colonnina libera o in guasto, oppure
+  uscendo da *Bloccata*, come nell'app. Negli altri casi Home Assistant mostra un errore
+  chiaro invece di inviare un comando che la colonnina non applica.
+
 ## 0.1.2
 
 * Nuova entità **Modalità di lavoro** (Controllata / Plug and Play / Bloccata), la stessa

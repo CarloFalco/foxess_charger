@@ -168,7 +168,7 @@ async def test_diagnostics_redacted(hass: HomeAssistant, api) -> None:
     await hass.async_block_till_done()
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["integration_version"] == "0.1.2"
+    assert diag["integration_version"] == "0.1.3"
     assert diag["entry"][CONF_PASSWORD] == "**REDACTED**"
     assert diag["entry"][CONF_USERNAME] == "**REDACTED**"
     assert diag["piles"][0]["pile_id"] == "**REDACTED**"
@@ -226,6 +226,17 @@ async def test_work_mode_blocks_remote_start(hass: HomeAssistant, api) -> None:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert hass.states.get("select.garage_work_mode").state == "plug_and_play"
+        coordinator = entry.runtime_data
+
+        # Car plugged in: the app greys the work mode out, so does HA.
+        coordinator._on_push({"bizType": "GUN_STATUS", "pileId": PILE, "status": "INSERT_GUN"})
+        with pytest.raises(HomeAssistantError, match="colonnina libera"):
+            await hass.services.async_call(
+                "select", "select_option",
+                {"entity_id": "select.garage_work_mode", "option": "controlled"}, blocking=True,
+            )
+        set_setting.assert_not_awaited()
+        coordinator._on_push({"bizType": "GUN_STATUS", "pileId": PILE, "status": "FREE"})
 
         with pytest.raises(HomeAssistantError, match="modalità controllata"):
             await hass.services.async_call(

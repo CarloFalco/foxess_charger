@@ -21,7 +21,15 @@ from .api import (
     normalize_gun_status,
     normalize_keys,
 )
-from .const import DOMAIN, SCAN_INTERVAL, SESSION_STATES, WORK_MODE_CONTROLLED, WORK_MODES
+from .const import (
+    DOMAIN,
+    SCAN_INTERVAL,
+    SESSION_STATES,
+    WORK_MODE_CHANGE_STATUSES,
+    WORK_MODE_CONTROLLED,
+    WORK_MODE_LOCKED,
+    WORK_MODES,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -253,6 +261,18 @@ class EliteChargerCoordinator(DataUpdateCoordinator[dict[str, PileState]]):
     async def async_set_work_mode(self, pile_id: str, option: str) -> None:
         state = self.piles[pile_id]
         value = WORK_MODES[option]
+        if value == state.settings.get("chargingMode"):
+            return
+        # Same rule as the app (UIUtils.workModelState): the work mode can be
+        # changed only with the gun free or in fault, or when leaving Locked.
+        if (
+            state.gun_status not in WORK_MODE_CHANGE_STATUSES
+            and state.settings.get("chargingMode") != WORK_MODE_LOCKED
+        ):
+            raise HomeAssistantError(
+                f"Impossibile cambiare modalità con la colonnina in stato '{state.gun_status}': "
+                "si può cambiare solo a colonnina libera (auto scollegata)"
+            )
         try:
             await self.api.set_setting(pile_id, "chargingMode", value)
         except EliteApiError as err:

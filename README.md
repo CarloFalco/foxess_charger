@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.11%2B-41BDF5.svg" alt="Home Assistant 2024.11+">
-  <img src="https://img.shields.io/badge/versione-0.1.2-orange.svg" alt="Versione 0.1.2">
+  <img src="https://img.shields.io/badge/versione-0.1.3-orange.svg" alt="Versione 0.1.3">
   <img src="https://img.shields.io/badge/connessione-Wi--Fi%20%E2%86%92%20cloud%20FoxESS-2ea043.svg" alt="Wi-Fi verso il cloud FoxESS">
 </p>
 
@@ -156,6 +156,13 @@ Per comandare la ricarica da Home Assistant (fascia oraria, fotovoltaico) serve 
 modalità **Controllata**. In quel caso ricordati di avviarla tu, con un'automazione o
 dall'app: collegando l'auto non parte più da sola.
 
+> [!NOTE]
+> La modalità si cambia solo **a colonnina libera** (auto scollegata) o in guasto, oppure
+> quando si esce da *Bloccata*: è la stessa regola dell'app, che con l'auto collegata
+> disattiva la voce ("The current gun state does not allow this operation").
+> Quindi scegli la modalità prima di collegare l'auto: in *Plug and Play* la ricarica
+> sarebbe già partita e non potresti più passare a *Controllata* fino allo scollegamento.
+
 ## 🤖 Esempi di automazione
 
 Gli ID entità dipendono dal nome della colonnina nell'app. Qui è `Garage`, con Home
@@ -238,6 +245,7 @@ automation:
 | Tensione o corrente *sconosciuto* durante la ricarica | Scarica la diagnostica (vedi sotto) e allegala a una segnalazione: in `last_messages` → `CHARGING_DATA_SEND` si vedono i campi esatti inviati dal cloud. |
 | Icona dell'integrazione assente (*icon not available*) | Le immagini sono incluse nell'integrazione, ma Home Assistant le mostra solo dalla versione **2026.3**. Aggiorna Home Assistant. |
 | L'interruttore *Ricarica* non avvia nulla, l'app dice "Note in controlled mode" | La colonnina è in *Plug and Play* o *Bloccata*: l'avvio da remoto funziona solo in modalità **Controllata**. Cambiala con l'entità *Modalità di lavoro* o dall'app. |
+| *Modalità di lavoro* dà "Impossibile cambiare modalità con la colonnina in stato…" | La modalità si cambia solo a colonnina libera (auto scollegata). Scollega l'auto, cambia modalità, poi ricollegala. Anche l'app lo impedisce. |
 | Avvio ricarica rifiutato | Veicolo collegato? Prova lo stesso comando dall'app: se fallisce anche lì, il blocco è sulla colonnina (modalità di avvio, tessera RFID). Il motivo esatto è nei log di debug. |
 | Errore di autenticazione dopo mesi | Password cambiata nell'app: segui la *Riautenticazione* proposta da Home Assistant. |
 
