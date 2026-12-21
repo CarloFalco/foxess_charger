@@ -11,7 +11,13 @@ from .api import HOST_FOREIGN, EliteChargerApi
 from .const import CONF_HOST
 from .coordinator import EliteChargerCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 type EliteConfigEntry = ConfigEntry[EliteChargerCoordinator]
 

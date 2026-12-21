@@ -109,6 +109,16 @@
       "max_current": {
         "name": "Maximum current"
       }
+    },
+    "select": {
+      "work_mode": {
+        "name": "Work mode",
+        "state": {
+          "controlled": "Controlled",
+          "plug_and_play": "Plug and Play",
+          "locked": "Locked"
+        }
+      }
     }
   }
 }

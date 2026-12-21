@@ -109,6 +109,16 @@
       "max_current": {
         "name": "Corrente massima"
       }
+    },
+    "select": {
+      "work_mode": {
+        "name": "Modalità di lavoro",
+        "state": {
+          "controlled": "Controllata",
+          "plug_and_play": "Plug and Play",
+          "locked": "Bloccata"
+        }
+      }
     }
   }
 }

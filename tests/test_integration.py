@@ -13,6 +13,7 @@ from homeassistant import config_entries  # noqa: E402
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
+from homeassistant.exceptions import HomeAssistantError  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
 
 from custom_components.elite_charger.api import EliteAuthError  # noqa: E402
@@ -167,7 +168,7 @@ async def test_diagnostics_redacted(hass: HomeAssistant, api) -> None:
     await hass.async_block_till_done()
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["integration_version"] == "0.1.1"
+    assert diag["integration_version"] == "0.1.2"
     assert diag["entry"][CONF_PASSWORD] == "**REDACTED**"
     assert diag["entry"][CONF_USERNAME] == "**REDACTED**"
     assert diag["piles"][0]["pile_id"] == "**REDACTED**"
@@ -205,5 +206,43 @@ async def test_single_phase_and_key_spelling(hass: HomeAssistant, api) -> None:
     assert hass.states.get("sensor.garage_power").state == "2.96"
     assert coordinator.piles[PILE].order_code == "556"
     assert coordinator.piles[PILE].last_messages["CHARGING_DATA_SEND"]["avoltage"] == 229.4
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_work_mode_blocks_remote_start(hass: HomeAssistant, api) -> None:
+    """In Plug and Play the charger refuses remote start ("Note in controlled mode")."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="me@example.com",
+        data={CONF_USERNAME: "me@example.com", CONF_PASSWORD: "pw", CONF_HOST: "charging.foxesscloud.com"},
+    )
+    entry.add_to_hass(hass)
+    settings = {"electricCurrent": "16", "chargingMode": "DirectCharging"}
+    with (
+        patch(f"{API}.get_settings", AsyncMock(return_value=settings)),
+        patch(f"{API}.set_setting", AsyncMock()) as set_setting,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass.states.get("select.garage_work_mode").state == "plug_and_play"
+
+        with pytest.raises(HomeAssistantError, match="modalità controllata"):
+            await hass.services.async_call(
+                "switch", "turn_on", {"entity_id": "switch.garage_charging"}, blocking=True
+            )
+        api["start"].assert_not_awaited()
+
+        await hass.services.async_call(
+            "select", "select_option",
+            {"entity_id": "select.garage_work_mode", "option": "controlled"}, blocking=True,
+        )
+        set_setting.assert_awaited_once_with(PILE, "chargingMode", "Controlled")
+        assert hass.states.get("select.garage_work_mode").state == "controlled"
+
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": "switch.garage_charging"}, blocking=True
+        )
+        api["start"].assert_awaited_once()
 
     assert await hass.config_entries.async_unload(entry.entry_id)

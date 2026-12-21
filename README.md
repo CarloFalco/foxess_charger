@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.11%2B-41BDF5.svg" alt="Home Assistant 2024.11+">
-  <img src="https://img.shields.io/badge/versione-0.1.1-orange.svg" alt="Versione 0.1.1">
+  <img src="https://img.shields.io/badge/versione-0.1.2-orange.svg" alt="Versione 0.1.2">
   <img src="https://img.shields.io/badge/connessione-Wi--Fi%20%E2%86%92%20cloud%20FoxESS-2ea043.svg" alt="Wi-Fi verso il cloud FoxESS">
 </p>
 
@@ -52,7 +52,8 @@ Un **dispositivo** per ogni colonnina del tuo account, con queste entità:
 | **Energia ultima sessione** | sensore (kWh) | dal riepilogo che il cloud invia a fine ricarica |
 | **Veicolo collegato**, **In carica** | binary sensor | |
 | **Online**, **Guasto** | binary sensor (diagnostica) | |
-| **Ricarica** | interruttore | avvia/ferma la ricarica come il pulsante dell'app |
+| **Ricarica** | interruttore | avvia/ferma la ricarica come il pulsante dell'app (serve la modalità *Controllata*) |
+| **Modalità di lavoro** | selezione (configurazione) | *Controllata*, *Plug and Play*, *Bloccata*: la stessa impostazione dell'app |
 | **Corrente massima** | numero (A) | limiti minimo/massimo letti dalla colonnina |
 | **Codice ordine** | sensore (diagnostica, disattivato) | identificativo della sessione in corso |
 
@@ -141,6 +142,20 @@ Se un giorno la password cambia, Home Assistant chiede di reinserirla
 
 ---
 
+## 🎛️ Modalità di lavoro
+
+La colonnina ha tre modalità, le stesse delle impostazioni dell'app:
+
+| Modalità | Cosa succede quando colleghi l'auto | Avvio/arresto da Home Assistant |
+|---|---|---|
+| **Plug and Play** | la ricarica parte da sola | avvio non accettato dalla colonnina |
+| **Controllata** | la colonnina aspetta un comando | sì, con l'interruttore *Ricarica* |
+| **Bloccata** | la colonnina non eroga | no |
+
+Per comandare la ricarica da Home Assistant (fascia oraria, fotovoltaico) serve la
+modalità **Controllata**. In quel caso ricordati di avviarla tu, con un'automazione o
+dall'app: collegando l'auto non parte più da sola.
+
 ## 🤖 Esempi di automazione
 
 Gli ID entità dipendono dal nome della colonnina nell'app. Qui è `Garage`, con Home
@@ -222,6 +237,7 @@ automation:
 | Potenza ferma, stato che si aggiorna solo ogni minuto | Il WebSocket è caduto (attributo `websocket: false` sul sensore Stato). Si ricollega da solo. Se resta così, controlla che Home Assistant raggiunga Internet. |
 | Tensione o corrente *sconosciuto* durante la ricarica | Scarica la diagnostica (vedi sotto) e allegala a una segnalazione: in `last_messages` → `CHARGING_DATA_SEND` si vedono i campi esatti inviati dal cloud. |
 | Icona dell'integrazione assente (*icon not available*) | Le immagini sono incluse nell'integrazione, ma Home Assistant le mostra solo dalla versione **2026.3**. Aggiorna Home Assistant. |
+| L'interruttore *Ricarica* non avvia nulla, l'app dice "Note in controlled mode" | La colonnina è in *Plug and Play* o *Bloccata*: l'avvio da remoto funziona solo in modalità **Controllata**. Cambiala con l'entità *Modalità di lavoro* o dall'app. |
 | Avvio ricarica rifiutato | Veicolo collegato? Prova lo stesso comando dall'app: se fallisce anche lì, il blocco è sulla colonnina (modalità di avvio, tessera RFID). Il motivo esatto è nei log di debug. |
 | Errore di autenticazione dopo mesi | Password cambiata nell'app: segui la *Riautenticazione* proposta da Home Assistant. |
 

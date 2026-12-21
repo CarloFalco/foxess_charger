@@ -21,7 +21,7 @@ from .api import (
     normalize_gun_status,
     normalize_keys,
 )
-from .const import DOMAIN, SCAN_INTERVAL, SESSION_STATES
+from .const import DOMAIN, SCAN_INTERVAL, SESSION_STATES, WORK_MODE_CONTROLLED, WORK_MODES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,6 +54,12 @@ class PileState:
     @property
     def name(self) -> str:
         return self.info.get("pileName") or self.pile_id
+
+    @property
+    def work_mode(self) -> str | None:
+        """"controlled", "plug_and_play", "locked" or None if unknown."""
+        raw = self.settings.get("chargingMode")
+        return next((key for key, value in WORK_MODES.items() if value == raw), None)
 
     @property
     def single_phase(self) -> bool:
@@ -207,6 +213,13 @@ class EliteChargerCoordinator(DataUpdateCoordinator[dict[str, PileState]]):
         state = self.piles[pile_id]
         if not state.gun_biz_id:
             raise HomeAssistantError("Pistola della colonnina non trovata")
+        mode = state.settings.get("chargingMode")
+        if mode and mode != WORK_MODE_CONTROLLED:
+            # Same check the charger does: it refuses with NOT_CONTROL_MODEL.
+            raise HomeAssistantError(
+                f"La colonnina è in modalità '{mode}': l'avvio da remoto funziona solo "
+                "in modalità controllata (entità 'Modalità di lavoro' o app Elite Charger)"
+            )
         try:
             state.order_code = await self.api.start_charging(
                 pile_id, state.gun_biz_id, state.protocol_type
@@ -235,4 +248,14 @@ class EliteChargerCoordinator(DataUpdateCoordinator[dict[str, PileState]]):
         except EliteApiError as err:
             raise HomeAssistantError(f"Impostazione corrente fallita: {err}") from err
         state.settings = {**state.settings, "electricCurrent": str(amps)}
+        self.async_set_updated_data(self.piles)
+
+    async def async_set_work_mode(self, pile_id: str, option: str) -> None:
+        state = self.piles[pile_id]
+        value = WORK_MODES[option]
+        try:
+            await self.api.set_setting(pile_id, "chargingMode", value)
+        except EliteApiError as err:
+            raise HomeAssistantError(f"Cambio modalità fallito: {err}") from err
+        state.settings = {**state.settings, "chargingMode": value}
         self.async_set_updated_data(self.piles)

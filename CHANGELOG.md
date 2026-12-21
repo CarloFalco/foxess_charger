@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+* Nuova entità **Modalità di lavoro** (Controllata / Plug and Play / Bloccata), la stessa
+  impostazione dell'app.
+* L'interruttore **Ricarica** avvia la ricarica solo in modalità *Controllata*, come la
+  colonnina. Nelle altre modalità mostra un errore chiaro invece di non fare nulla
+  (l'app in quel caso risponde "Note in controlled mode").
+
 ## 0.1.1
 
 * **Tensioni e correnti sempre "sconosciuto"**: il cloud non scrive i nomi dei campi come
