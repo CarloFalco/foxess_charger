@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Elite Charger",
+        "description": "Usa la stessa e-mail e password dell'app Elite Charger.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password",
+          "host": "Server cloud"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Elite Charger",
+        "description": "Inserisci di nuovo la password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Credenziali non valide.",
+      "cannot_connect": "Impossibile contattare il cloud.",
+      "no_cloud_chargers": "Nessuna colonnina collegata al cloud (Wi-Fi/LAN/4G) su questo account."
+    },
+    "abort": {
+      "already_configured": "Account già configurato.",
+      "reauth_successful": "Accesso rinnovato."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stato",
+        "state": {
+          "offline": "Offline",
+          "free": "Libera",
+          "insert_gun": "Cavo collegato",
+          "start": "In avvio",
+          "charge": "In carica",
+          "car_pause": "Pausa veicolo",
+          "stop": "Terminata",
+          "fault": "Guasto",
+          "pile_pause": "Pausa colonnina",
+          "reservation": "Programmata",
+          "delay_start": "Avvio ritardato"
+        }
+      },
+      "power": {
+        "name": "Potenza"
+      },
+      "session_energy": {
+        "name": "Energia sessione"
+      },
+      "session_duration": {
+        "name": "Durata sessione"
+      },
+      "voltage_l1": {
+        "name": "Tensione L1"
+      },
+      "voltage_l2": {
+        "name": "Tensione L2"
+      },
+      "voltage_l3": {
+        "name": "Tensione L3"
+      },
+      "current_l1": {
+        "name": "Corrente L1"
+      },
+      "current_l2": {
+        "name": "Corrente L2"
+      },
+      "current_l3": {
+        "name": "Corrente L3"
+      },
+      "order_code": {
+        "name": "Codice ordine"
+      },
+      "last_session_energy": {
+        "name": "Energia ultima sessione"
+      }
+    },
+    "binary_sensor": {
+      "plugged": {
+        "name": "Veicolo collegato"
+      },
+      "charging": {
+        "name": "In carica"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "fault": {
+        "name": "Guasto"
+      }
+    },
+    "switch": {
+      "charging_session": {
+        "name": "Ricarica"
+      }
+    },
+    "number": {
+      "max_current": {
+        "name": "Corrente massima"
+      }
+    }
+  }
+}

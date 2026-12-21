@@ -1,152 +1,173 @@
 <p align="center">
-  <img src="images/banner.png" alt="FoxESS EV Charger per Home Assistant" width="100%">
+  <img src="https://raw.githubusercontent.com/CarloFalco/foxess_charger/main/images/banner.png" alt="FoxESS Elite Charger per Home Assistant" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.11%2B-41BDF5.svg" alt="Home Assistant 2024.11+">
-  <img src="https://img.shields.io/badge/connessione-100%25%20locale-2ea043.svg" alt="100% locale">
-  <img src="https://img.shields.io/badge/protocollo-Modbus%20TCP-ff7a18.svg" alt="Modbus TCP">
+  <img src="https://img.shields.io/badge/versione-0.1.0-orange.svg" alt="Versione 0.1.0">
+  <img src="https://img.shields.io/badge/connessione-Wi--Fi%20%E2%86%92%20cloud%20FoxESS-2ea043.svg" alt="Wi-Fi verso il cloud FoxESS">
 </p>
 
-# FoxESS EV Charger
+# FoxESS Elite Charger
 
-Integrazione **custom** per Home Assistant che collega una wallbox **FoxESS** direttamente
-in rete locale via **Modbus TCP**, senza cloud, senza account e senza l'app Elite Charger.
+Integrazione **personalizzata** per Home Assistant che porta in casa la wallbox FoxESS
+che usi con l'app **Elite Charger**. Home Assistant vede lo stato della colonnina, la
+potenza, l'energia e le misure di fase in tempo reale, e può **avviare e fermare la
+ricarica** e **cambiare la corrente massima**.
 
-Home Assistant legge lo stato della colonnina (potenza, correnti, energia, temperature,
-allarmi) e può **comandarla**: avvio/stop ricarica, corrente massima, blocco del cavo,
-modalità di funzionamento.
+Funziona con la colonnina collegata in **Wi‑Fi** (anche LAN o 4G): parla con il cloud
+FoxESS esattamente come fa l'app, con le stesse chiamate. Il protocollo è stato
+ricostruito dall'analisi dell'app Android 2.5.18 ed è documentato in
+[docs/PROTOCOLLO.md](https://github.com/CarloFalco/foxess_charger/blob/main/docs/PROTOCOLLO.md).
 
-> **Nota importante — non è un "add-on".**
-> In Home Assistant gli *add-on* sono container Docker gestiti dal Supervisor (es. Mosquitto,
-> Node-RED) e vivono nell'*Add-on Store*. Il codice di questo repository parla il linguaggio
-> delle **integrazioni**: entità, dispositivi, config flow. Va quindi installato come
-> **integrazione personalizzata**, e nel tuo Home Assistant comparirà nello **store di HACS**
-> (non nell'Add-on Store) e poi in *Impostazioni → Dispositivi e servizi*.
-> Vedi [Installazione](#-installazione).
+> [!IMPORTANT]
+> **Ripartenza da zero: versione 0.1.0.**
+> Questa è una riscrittura completa. Le versioni 2.x di questo repository erano
+> un'integrazione **Modbus TCP locale** (dominio `foxess_charger`), ora abbandonata a favore
+> della strada usata dall'app ufficiale. Questa versione usa un dominio nuovo,
+> `elite_charger`, e **non riprende** né configurazione né entità della vecchia.
+> Se avevi installato la 2.x: rimuovila da *Dispositivi e servizi*, cancella
+> `config/custom_components/foxess_charger/` e poi installa questa.
+> Il vecchio codice resta consultabile nel tag [`legacy-modbus`](https://github.com/CarloFalco/foxess_charger/tree/legacy-modbus).
+> Storia delle versioni in [CHANGELOG.md](https://github.com/CarloFalco/foxess_charger/blob/main/CHANGELOG.md).
+
+> [!NOTE]
+> Integrazione non ufficiale, non collegata a FoxESS. Il cloud può cambiare senza preavviso.
 
 ---
 
 ## ✨ Cosa ottieni
 
-| Categoria | Entità |
-|---|---|
-| **Misure live** | potenza di ricarica, tensioni L1/L2/L3, correnti L1/L2/L3, temperatura presa e ambiente |
-| **Energia** | energia sessione corrente, energia totale (compatibili con il cruscotto *Energia*) |
-| **Stato** | stato colonnina, stato CP, stato CC, veicolo collegato, in ricarica, motivo di stop |
-| **Diagnostica** | codice allarme, codice guasto, tessera RFID, versione firmware |
-| **Comandi** | avvia/ferma ricarica, blocca/sblocca cavo, commutazione fasi automatica |
-| **Regolazioni** | corrente massima di ricarica, potenza massima, corrente di fallback, energia/tempo massimi di sessione |
-| **Modalità** | modalità di lavoro (Controlled / Plug&Charge / Locked), sequenza fasi |
+Un **dispositivo** per ogni colonnina del tuo account, con queste entità:
 
-Tutto è raggruppato sotto un unico **dispositivo** `FoxESS Charger`.
+| Entità | Tipo | Note |
+|---|---|---|
+| **Stato** | sensore | libera, cavo collegato, in carica, pausa veicolo/colonnina, terminata, guasto, offline… |
+| **Potenza** | sensore (kW) | in tempo reale, via WebSocket |
+| **Energia sessione** | sensore (kWh) | utilizzabile nel cruscotto *Energia* |
+| **Durata sessione** | sensore (min) | |
+| **Tensione / Corrente L1, L2, L3** | sensori (V, A) | sulle monofase L2 e L3 restano *sconosciuto* |
+| **Energia ultima sessione** | sensore (kWh) | dal riepilogo che il cloud invia a fine ricarica |
+| **Veicolo collegato**, **In carica** | binary sensor | |
+| **Online**, **Guasto** | binary sensor (diagnostica) | |
+| **Ricarica** | interruttore | avvia/ferma la ricarica come il pulsante dell'app |
+| **Corrente massima** | numero (A) | limiti minimo/massimo letti dalla colonnina |
+| **Codice ordine** | sensore (diagnostica, disattivato) | identificativo della sessione in corso |
+
+Il sensore **Stato** ha anche gli attributi `cloud_status`, `work_mode`, `network`,
+`charging_mode` e `websocket` (se il canale in tempo reale è connesso).
+
+---
+
+## 📡 Come comunica
+
+```
+ Colonnina ──Wi‑Fi──▶ router ──▶ cloud FoxESS ◀── HTTPS + WebSocket ── Home Assistant
+                                (charging.foxesscloud.com)
+```
+
+* **Comandi e impostazioni**: API REST del cloud, autenticate con il tuo account.
+* **Dati in tempo reale**: WebSocket del cloud. Stato, potenza e misure arrivano appena
+  la colonnina li invia, senza polling.
+* **Controllo periodico**: ogni 60 s l'integrazione rilegge lista colonnine e impostazioni.
+  Se il WebSocket cade, lo stato si aggiorna comunque da qui e il WebSocket si ricollega
+  da solo.
+
+Non c'è un canale locale: l'app stessa, quando non usa il Bluetooth, passa sempre dal
+cloud. Per un controllo senza cloud vedi [OCPP](#-alternativa-locale-ocpp).
 
 ---
 
 ## 📋 Prerequisiti
 
 1. **Home Assistant 2024.11 o superiore.**
-2. **Wallbox raggiungibile in rete locale.** Assegna alla colonnina un **IP fisso**
-   (prenotazione DHCP sul router): se l'IP cambia, l'integrazione smette di funzionare.
-3. **Modbus TCP attivo sulla wallbox.** Alcuni firmware lo espongono di default sulla
-   porta `1502`, altri sulla `502`, altri ancora lo tengono disattivato finché non viene
-   abilitato dall'app Elite Charger o dall'installatore.
-   Verifica prima di installare — vedi [Verificare che la wallbox parli Modbus](#-verificare-che-la-wallbox-parli-modbus).
-
-> ⚠️ Se la porta Modbus è chiusa, **nessuna integrazione può funzionare**: il problema è
-> sul firmware/configurazione della colonnina, non su Home Assistant.
+2. **Colonnina collegata al cloud via Wi‑Fi** (o LAN/4G). Si configura dall'app Elite
+   Charger: colonnina → impostazioni di rete → Wi‑Fi. Per verificare: spegni il Bluetooth
+   del telefono e apri l'app. Se la colonnina risponde, è sul cloud.
+   Le colonnine **solo Bluetooth** non sono raggiungibili da remoto e non compaiono.
+3. **E-mail e password dell'app Elite Charger.**
+   Consiglio: crea un secondo account e condividigli la colonnina dall'app (menu
+   sotto-utenti), così Home Assistant non usa il tuo login personale.
 
 ---
 
 ## 📦 Installazione
 
-### Opzione A — HACS (consigliata)
+> [!NOTE]
+> **È un'integrazione, non un'app (add-on).** Le *app* di Home Assistant (prima chiamate
+> *add-on*) sono container gestiti dal Supervisor. Questo repository è
+> un'**integrazione personalizzata**: si installa da **HACS** e poi compare in
+> *Impostazioni → Dispositivi e servizi*.
+
+### Opzione A: HACS (consigliata)
 
 1. In Home Assistant apri **HACS**.
-2. Menù ⋮ in alto a destra → **Repository personalizzati** (*Custom repositories*).
-3. Incolla l'URL del repository, scegli tipo **Integration**, conferma.
-4. Cerca **FoxESS EV Charger** nella lista, aprilo e premi **Scarica** (*Download*).
+2. Menu ⋮ in alto a destra → **Repository personalizzati**.
+3. Incolla `https://github.com/CarloFalco/foxess_charger`, tipo **Integrazione**, conferma.
+4. Cerca **Elite Charger (FoxESS)**, aprila e premi **Scarica**. Controlla che la versione
+   proposta sia la **0.1.0** o successiva: le 2.x sono la vecchia integrazione Modbus.
 5. **Riavvia Home Assistant.**
-6. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** → cerca `FoxESS`.
 
-### Opzione B — Installazione manuale
+### Opzione B: manuale
 
-1. Copia la cartella `custom_components/foxess_charger/` dentro la cartella `config/`
-   del tuo Home Assistant, ottenendo:
-   ```
-   config/custom_components/foxess_charger/
-   ```
+1. Copia la cartella `custom_components/elite_charger/` in `config/custom_components/`.
 2. Riavvia Home Assistant.
-3. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** → cerca `FoxESS`.
 
 ---
 
 ## ⚙️ Configurazione
 
-Durante l'aggiunta ti vengono chiesti tre parametri:
+*Impostazioni → Dispositivi e servizi → Aggiungi integrazione* → cerca **Elite Charger**.
 
 | Campo | Default | Descrizione |
 |---|---|---|
-| **Indirizzo IP** | — | IP locale della wallbox |
-| **Porta** | `1502` | porta Modbus TCP (prova `502` se `1502` non risponde) |
-| **Modbus Slave ID** | `1` | indirizzo Modbus del dispositivo |
+| **E-mail** | — | quella dell'app Elite Charger |
+| **Password** | — | quella dell'app (viene inviata come hash MD5, come fa l'app) |
+| **Server cloud** | `charging.foxesscloud.com` | Europa e resto del mondo. `charging.maitian-yun.com` per la Cina |
 
-L'integrazione **verifica subito la connessione**: se la colonnina non risponde ricevi
-l'errore *"Connessione alla wallbox fallita"* invece di ritrovarti un dispositivo muto.
+L'integrazione prova subito il login e la lista colonnine:
 
-Dopo il setup, **Configura** sull'integrazione permette di cambiare l'**intervallo di
-aggiornamento** (default `10` secondi, minimo `5`).
+* *Credenziali non valide*: controlla e-mail e password nell'app.
+* *Nessuna colonnina collegata al cloud*: la colonnina è solo Bluetooth o non è online.
 
-> 💡 Non scendere sotto i 5 secondi: la wallbox accetta una sola sessione Modbus alla volta
-> e un polling troppo aggressivo la fa cadere in timeout.
-
----
-
-## 🔌 Note sul tuo modello (A7300S1-E-2)
-
-L'`A7300S1-E-2` è una wallbox **monofase da 7,3 kW / 32 A**. Le entità dell'integrazione
-coprono anche i modelli trifase, quindi tieni presente che:
-
-- **`L2 Voltage`, `L3 Voltage`, `L2 Current`, `L3 Current` resteranno a 0.** È normale:
-  su un modello monofase quei registri non sono popolati. Puoi nasconderle
-  dall'interfaccia (*Impostazioni → Dispositivi → nascondi entità*).
-- **`Phase Sequence` e `Auto Phase Switch` non hanno effetto**: la commutazione di fase
-  esiste solo sui modelli trifase con phase-switching.
-- **`Max Charging Power`** ha un intervallo fino a 22 kW (limite del registro Modbus, comune
-  a tutta la gamma): sul tuo modello il tetto reale è **~7,4 kW**. Impostare valori più alti
-  non aumenta la potenza, la colonnina resta al suo massimo hardware.
-- Per regolare la ricarica usa **`Max Charging Current`** (6–32 A): è il controllo che conta
-  su una wallbox monofase.
+Se un giorno la password cambia, Home Assistant chiede di reinserirla
+(*Riautenticazione*) senza perdere entità e storico.
 
 ---
 
 ## 🤖 Esempi di automazione
 
-### Ricarica solo con surplus fotovoltaico
+Gli ID entità dipendono dal nome della colonnina nell'app. Qui è `Garage`, con Home
+Assistant in italiano.
+
+### Ricarica con il fotovoltaico in eccedenza
 
 ```yaml
 automation:
-  - alias: "Wallbox - modula sul surplus FV"
+  - alias: "Wallbox - segue il fotovoltaico"
     trigger:
-      - platform: state
-        entity_id: sensor.surplus_fotovoltaico
+      - platform: time_pattern
+        minutes: "/2"
     condition:
       - condition: state
-        entity_id: binary_sensor.foxess_charger_vehicle_connected
+        entity_id: binary_sensor.garage_veicolo_collegato
         state: "on"
     action:
       - service: number.set_value
         target:
-          entity_id: number.foxess_charger_max_charging_current
+          entity_id: number.garage_corrente_massima
         data:
           # 230 V monofase: A = W / 230, limitato tra 6 e 32
-          value: >-
-            {{ [[ (states('sensor.surplus_fotovoltaico') | float(0) / 230)
-                  | round(1), 32 ] | min, 6 ] | max }}
+          value: >
+            {% set surplus_w = states('sensor.immissione_rete_w') | float(0) %}
+            {{ [ [ (surplus_w / 230) | round(0, 'floor'), 6 ] | max, 32 ] | min }}
 ```
 
-### Avvia la ricarica quando l'energia costa poco
+> Non cambiare la corrente troppo spesso: ogni modifica passa dal cloud alla colonnina.
+> Un intervallo di 1-2 minuti è un buon compromesso.
+
+### Avvia la ricarica nella fascia economica
 
 ```yaml
 automation:
@@ -156,54 +177,33 @@ automation:
         at: "23:00:00"
     condition:
       - condition: state
-        entity_id: binary_sensor.foxess_charger_vehicle_connected
+        entity_id: binary_sensor.garage_veicolo_collegato
         state: "on"
     action:
       - service: switch.turn_on
         target:
-          entity_id: switch.foxess_charger_charging
+          entity_id: switch.garage_ricarica
 ```
 
-### Notifica in caso di guasto
+### Notifica in caso di guasto o colonnina offline
 
 ```yaml
 automation:
   - alias: "Wallbox - avvisa se guasto"
     trigger:
       - platform: state
-        entity_id: binary_sensor.foxess_charger_fault
+        entity_id: binary_sensor.garage_guasto
         to: "on"
+      - platform: state
+        entity_id: binary_sensor.garage_online
+        to: "off"
+        for: "00:10:00"
     action:
       - service: notify.persistent_notification
         data:
-          title: "Wallbox in errore"
-          message: >-
-            Codice guasto {{ states('sensor.foxess_charger_fault_code') }},
-            motivo stop: {{ states('sensor.foxess_charger_stop_reason') }}
+          title: "Wallbox"
+          message: "Stato: {{ states('sensor.garage_stato') }}"
 ```
-
-> ℹ️ Perché i comandi di avvio/stop abbiano effetto, la **modalità di lavoro** deve essere
-> `Controlled`. In `Plug&Charge` la colonnina decide da sola appena colleghi il cavo, in
-> `Locked` rifiuta di erogare.
-
----
-
-## 🩺 Verificare che la wallbox parli Modbus
-
-Prima di aprire una segnalazione, controlla che la porta risponda. Da un PC sulla stessa rete:
-
-```bash
-python tools/test_modbus.py 192.168.1.50
-```
-
-Lo script apre una connessione Modbus TCP, legge il blocco di stato e stampa i registri
-grezzi. Prova entrambe le porte se la prima non risponde:
-
-```bash
-python tools/test_modbus.py 192.168.1.50 --port 502
-```
-
-Non richiede librerie esterne e **non scrive nulla** sulla colonnina: legge soltanto.
 
 ---
 
@@ -211,11 +211,11 @@ Non richiede librerie esterne e **non scrive nulla** sulla colonnina: legge solt
 
 | Sintomo | Cosa controllare |
 |---|---|
-| *"Connessione alla wallbox fallita"* in fase di setup | IP corretto? Porta `1502` **o** `502`? Home Assistant è sulla stessa rete/VLAN della wallbox? |
-| Entità tutte `non disponibile` dopo un po' | IP cambiato dal DHCP → assegna un IP fisso. Oppure segnale Wi-Fi debole della colonnina. |
-| I comandi non hanno effetto | Modalità di lavoro impostata su `Controlled`? Il veicolo è collegato? |
-| Valori assurdi o a zero | Su modello monofase L2/L3 sono sempre 0 (vedi sopra). Se anche L1 è 0 con auto in carica, la mappa registri del tuo firmware potrebbe differire. |
-| Timeout frequenti nei log | Aumenta l'intervallo di aggiornamento a 15–30 secondi. |
+| *Nessuna colonnina collegata al cloud* | La colonnina è sul Wi‑Fi? Nell'app, a Bluetooth spento, deve rispondere. |
+| Stato **Offline** | La colonnina ha perso il Wi‑Fi (segnale debole, router riavviato). Controlla nell'app. |
+| Potenza ferma, stato che si aggiorna solo ogni minuto | Il WebSocket è caduto (attributo `websocket: false` sul sensore Stato). Si ricollega da solo. Se resta così, controlla che Home Assistant raggiunga Internet. |
+| Avvio ricarica rifiutato | Veicolo collegato? Prova lo stesso comando dall'app: se fallisce anche lì, il blocco è sulla colonnina (modalità di avvio, tessera RFID). Il motivo esatto è nei log di debug. |
+| Errore di autenticazione dopo mesi | Password cambiata nell'app: segui la *Riautenticazione* proposta da Home Assistant. |
 
 ### Log dettagliati
 
@@ -225,130 +225,81 @@ Aggiungi a `configuration.yaml` e riavvia:
 logger:
   default: warning
   logs:
-    custom_components.foxess_charger: debug
+    custom_components.elite_charger: debug
 ```
 
-Nei log troverai ogni lettura/scrittura Modbus con indirizzo, valore ed eventuale codice
-di eccezione.
+Nei log trovi ogni messaggio WebSocket ricevuto (`WS GUN_STATUS: ...`) e gli errori del cloud.
+
+### Diagnostica da allegare a una segnalazione
+
+Pagina dell'integrazione → menu ⋮ → **Scarica diagnostica**. Il file contiene versione
+dell'integrazione, stato del WebSocket e ultimi dati ricevuti dal cloud; e-mail, password,
+numeri di serie, MAC e identificativi sono già oscurati.
 
 ---
 
 ## 🔒 Privacy e sicurezza
 
-- **Nessuna connessione verso Internet.** L'unico indirizzo contattato è l'IP della tua
-  wallbox, sulla porta che hai configurato.
-- **Nessuna dipendenza esterna**: il client Modbus è ~230 righe di Python su socket standard,
-  nessun pacchetto scaricato a runtime.
-- **Nessuna telemetria, nessun account, nessuna credenziale** memorizzata.
+* Le credenziali restano nella configurazione di Home Assistant. La password viaggia solo
+  come hash MD5 su HTTPS, come nell'app.
+* L'integrazione contatta **solo** il server cloud che hai scelto. Nessuna telemetria,
+  nessun server di terze parti, nessuna libreria esterna oltre a quelle di Home Assistant.
+* Con un account secondario (sotto-utente) puoi revocare l'accesso di Home Assistant
+  dall'app in qualsiasi momento.
 
 ---
 
-## 🗺️ Mappa dei registri
+## 🔌 Alternativa locale: OCPP
 
-Registri usati dall'integrazione (Modbus TCP, function code `0x03` in lettura).
-
-<details>
-<summary><b>Sola lettura — 0x1000 … 0x101C</b></summary>
-
-| Indirizzo | Grandezza | Scala |
-|---|---|---|
-| `0x1000` | Indirizzo dispositivo | — |
-| `0x1001` | Versione firmware | high byte . low byte |
-| `0x1002` | Motivo dell'ultimo stop | enum |
-| `0x1003` | Stato colonnina | enum |
-| `0x1004` / `0x1005` | Stato CP / stato CC | enum |
-| `0x1006` / `0x1007` | Temperatura presa / ambiente | ×0,1 − 50 °C |
-| `0x1008` – `0x100A` | Tensioni L1/L2/L3 | ×0,1 V |
-| `0x100B` – `0x100D` | Correnti L1/L2/L3 | ×0,1 A |
-| `0x100E` | Potenza attiva | ×0,1 kW |
-| `0x100F` | Stato blocco cavo | 0 = sbloccato |
-| `0x1010` | Sequenza fasi | enum |
-| `0x1011` – `0x1014` | Potenza max/min, corrente max/min | ×0,1 |
-| `0x1015` | Codice allarme | bitmask |
-| `0x1016` | Energia sessione corrente | UINT32, ×0,1 kWh |
-| `0x1018` | Energia totale | UINT32, ×0,1 kWh |
-| `0x101A` | Codice guasto | UINT32 |
-| `0x101C` | Tessera RFID | UINT32 |
-
-</details>
-
-<details>
-<summary><b>Lettura/scrittura — 0x3000 … 0x300B</b> (scrittura con FC <code>0x10</code>)</summary>
-
-| Indirizzo | Grandezza | Intervallo |
-|---|---|---|
-| `0x3000` | Modalità di lavoro | 0 = Controlled, 1 = Plug&Charge, 2 = Locked |
-| `0x3001` | Corrente massima di ricarica | 6–32 A (×0,1) |
-| `0x3002` | Potenza massima di ricarica | ×0,1 kW |
-| `0x3003` | Durata massima di ricarica | minuti |
-| `0x3004` | Energia massima di ricarica | kWh |
-| `0x3005` | Validità del comando | 10–60 s |
-| `0x3006` | Corrente di fallback | 6–32 A (×0,1) |
-| `0x300A` | Commutazione fasi automatica | 0 = off, 1 = on |
-| `0x300B` | Intervallo minimo tra commutazioni | 5–30 min |
-
-</details>
-
-<details>
-<summary><b>Sola scrittura — 0x4000 … 0x4003</b> (scrittura con FC <code>0x06</code>)</summary>
-
-| Indirizzo | Comando | Valori |
-|---|---|---|
-| `0x4000` | Blocco cavo | 1 = sblocca, 2 = blocca |
-| `0x4001` | Controllo ricarica | 1 = avvia, 2 = ferma |
-| `0x4002` | Commutazione fase | 0 = trifase, 1 = L2, 2 = L3 |
-| `0x4003` | Riavvio colonnina | `0xA5A5` |
-
-</details>
+Il firmware della colonnina supporta **OCPP** (nell'app: impostazioni di rete → OCPP). Con
+l'integrazione [OCPP per Home Assistant](https://github.com/lbbrhzn/ocpp) puoi indicare come
+server `ws://<IP di Home Assistant>:9000` e comandare la colonnina in locale, senza cloud.
+Svantaggio: finché OCPP è attivo la colonnina di solito non è più gestita dal cloud FoxESS,
+quindi l'app (e questa integrazione) funzionano solo via Bluetooth.
 
 ---
 
-## 🧮 Quale versione è installata
+## 🧪 Provarla senza Home Assistant
 
-Tre modi, dal più rapido al più completo:
+Lo script usa lo stesso client dell'integrazione:
 
-1. **Entità dedicata.** L'integrazione espone il sensore diagnostico
-   `sensor.foxess_charger_integration_version`, che riporta la versione presa dal
-   `manifest.json` della copia realmente in esecuzione. Lo trovi in
-   *Impostazioni → Dispositivi e servizi → FoxESS Charger → Diagnostica*.
-2. **Download diagnostics.** Sulla pagina dell'integrazione, menù ⋮ → *Scarica diagnostica*.
-   Il JSON contiene `integration_version`, lo stato del coordinator e l'ultimo blocco di
-   registri letti: è l'allegato giusto per una segnalazione.
-3. **Pagina del dispositivo.** Il campo *Firmware* mostra la versione del firmware **della
-   wallbox** (registro `0x1001`), da non confondere con quella dell'integrazione.
+```bash
+pip install aiohttp
+python tools/elite_cli.py list          # login, colonnine, info e impostazioni
+python tools/elite_cli.py watch         # messaggi live dal WebSocket
+python tools/elite_cli.py current 16    # corrente massima 16 A
+python tools/elite_cli.py start         # avvia ricarica
+python tools/elite_cli.py stop          # ferma ricarica
+```
 
-> ⚠️ **Il numero di versione è affidabile solo se il tag Git e il `manifest.json`
-> restano allineati.** HACS mostra il nome del **tag** della release installata, mentre Home
-> Assistant legge il campo `version` del manifest: se i due divergono vedrai due numeri
-> diversi per la stessa installazione. Regola pratica: prima si aggiorna `manifest.json`,
-> poi si crea il tag con lo stesso numero preceduto da `v` minuscola (`v2.2.0`), infine si
-> pubblica la release **su quel tag**, usandolo anche come titolo.
+Le credenziali si leggono da `ELITE_USER` e `ELITE_PASSWORD`, altrimenti vengono chieste.
 
-## 🖼️ Icona dell'integrazione in Home Assistant
+## 👩‍💻 Sviluppo
 
-Se in *Impostazioni → Dispositivi e servizi* vedi l'icona generica al posto del logo:
-è il comportamento normale di ogni integrazione personalizzata. Home Assistant carica i
-loghi esclusivamente dalla CDN `brands.home-assistant.io`, non dal repository
-dell'integrazione, e non offre alcun modo per sovrascriverli in locale.
+I test usano un finto cloud locale e l'harness di test di Home Assistant, che non si
+installa su Windows. Si eseguono in Docker:
 
-Il set di immagini già conforme alle regole si trova in
-[`brands/custom_integrations/foxess_charger/`](brands/custom_integrations/foxess_charger):
-basta aprire una pull request su [`home-assistant/brands`](https://github.com/home-assistant/brands)
-per far comparire il logo. Istruzioni passo passo in [`brands/README.md`](brands/README.md).
+```bash
+docker run --rm -v "$PWD:/src:ro" python:3.14-slim sh -c '
+  cp -r /src /work && cd /work &&
+  pip install -q pytest-homeassistant-custom-component pytest-aiohttp &&
+  C=$(python -c "import homeassistant,os;print(os.path.dirname(homeassistant.__file__))")/package_constraints.txt &&
+  pip install -q -c $C habluetooth &&
+  pytest -q'
+```
 
-## 🤝 Crediti
+Il secondo `pip install` allinea `habluetooth` alla versione di Home Assistant installata.
 
-Lavoro basato sull'integrazione originale di
-[**ringaction/foxess_charger**](https://github.com/ringaction/foxess_charger).
-Questo repository ne mantiene la mappa registri e ne riorganizza il codice in struttura
-HACS, con controllo di connessione in fase di setup, framing Modbus più robusto e
-traduzione italiana.
+### Pubblicare una versione
 
-Progetto **non affiliato** a FoxESS. FoxESS ed Elite Charger sono marchi dei rispettivi
-proprietari.
+HACS mostra il nome della **release GitHub**, Home Assistant il campo `version` del
+`manifest.json`: tienili uguali. Prima aggiorna `manifest.json` e `CHANGELOG.md`, poi crea
+il tag `vX.Y.Z` e pubblica la release su quel tag con lo stesso nome.
+
+---
 
 ## ⚠️ Uso a proprio rischio
 
-L'integrazione **scrive** sui registri di un dispositivo che eroga potenza elevata.
-Verifica sempre l'effetto dei comandi prima di automatizzarli e non aggirare i limiti
-del tuo impianto elettrico.
+L'integrazione comanda un dispositivo che eroga potenza elevata. Verifica l'effetto dei
+comandi prima di automatizzarli e non superare i limiti del tuo impianto elettrico.
+FoxESS ed Elite Charger sono marchi dei rispettivi proprietari.

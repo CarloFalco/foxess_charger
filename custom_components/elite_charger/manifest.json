@@ -1,13 +1,12 @@
 {
-  "domain": "foxess_charger",
-  "name": "FoxESS EV Charger",
+  "domain": "elite_charger",
+  "name": "Elite Charger (FoxESS)",
   "codeowners": ["@CarloFalco"],
   "config_flow": true,
-  "dependencies": [],
   "documentation": "https://github.com/CarloFalco/foxess_charger",
-  "integration_type": "device",
-  "iot_class": "local_polling",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/CarloFalco/foxess_charger/issues",
   "requirements": [],
-  "version": "2.2.0"
+  "version": "0.1.0"
 }

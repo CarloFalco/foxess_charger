@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Elite Charger",
+        "description": "Use the same e-mail and password as the Elite Charger app.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password",
+          "host": "Cloud server"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Elite Charger",
+        "description": "Enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid credentials.",
+      "cannot_connect": "Cannot reach the cloud.",
+      "no_cloud_chargers": "No cloud-connected charger (Wi-Fi/LAN/4G) on this account."
+    },
+    "abort": {
+      "already_configured": "Account already configured.",
+      "reauth_successful": "Re-authentication successful."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "offline": "Offline",
+          "free": "Available",
+          "insert_gun": "Plugged in",
+          "start": "Starting",
+          "charge": "Charging",
+          "car_pause": "Paused by car",
+          "stop": "Finished",
+          "fault": "Fault",
+          "pile_pause": "Paused by charger",
+          "reservation": "Scheduled",
+          "delay_start": "Delayed start"
+        }
+      },
+      "power": {
+        "name": "Power"
+      },
+      "session_energy": {
+        "name": "Session energy"
+      },
+      "session_duration": {
+        "name": "Session duration"
+      },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "order_code": {
+        "name": "Order code"
+      },
+      "last_session_energy": {
+        "name": "Last session energy"
+      }
+    },
+    "binary_sensor": {
+      "plugged": {
+        "name": "Vehicle plugged in"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "fault": {
+        "name": "Fault"
+      }
+    },
+    "switch": {
+      "charging_session": {
+        "name": "Charging"
+      }
+    },
+    "number": {
+      "max_current": {
+        "name": "Maximum current"
+      }
+    }
+  }
+}

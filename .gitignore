@@ -1,5 +1,10 @@
+# APK dell'app analizzata: non va pubblicato
+*.xapk
+*.apk
+
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 venv/
 .idea/
