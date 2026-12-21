@@ -45,6 +45,15 @@ GUN_STATUS_BY_CODE: dict[int, str] = {
 GUN_STATUSES = list(GUN_STATUS_BY_CODE.values())
 
 
+def normalize_keys(data: dict[str, Any]) -> dict[str, Any]:
+    """Lowercase keys without "_"/"-": "aVoltage", "avoltage", "AVoltage", "a_voltage" -> "avoltage".
+
+    The app decodes WebSocket messages with fastjson2, which matches field names
+    regardless of case, so the cloud's exact spelling cannot be trusted.
+    """
+    return {str(k).replace("_", "").replace("-", "").lower(): v for k, v in data.items()}
+
+
 def normalize_gun_status(value: Any) -> str | None:
     """Accept the enum name ("CHARGE"), its code (3) or a dict {"code": 3}."""
     if value is None:

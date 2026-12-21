@@ -73,6 +73,12 @@
       "current_l3": {
         "name": "Corrente L3"
       },
+      "voltage": {
+        "name": "Tensione"
+      },
+      "current": {
+        "name": "Corrente"
+      },
       "order_code": {
         "name": "Codice ordine"
       },

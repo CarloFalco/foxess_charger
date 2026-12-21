@@ -29,16 +29,28 @@ from .coordinator import PileState
 from .entity import EliteEntity
 
 
+def _value(state: PileState, key: str) -> float | None:
+    """A number from the last charging message; keys are lowercased (normalize_keys)."""
+    value = state.charging.get(key.lower())
+    if value is None:
+        return None
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if value < 0 else value  # the app hides negative (absent) phases
+
+
 def _num(key: str) -> Callable[[PileState], Any]:
+    return lambda state: _value(state, key)
+
+
+def _max_phase(kind: str) -> Callable[[PileState], Any]:
+    """Single-phase chargers: max of the three phases, like Utils.chargeMax in the app."""
+
     def get(state: PileState) -> Any:
-        value = state.charging.get(key)
-        if value is None:
-            return None
-        try:
-            value = float(value)
-        except (TypeError, ValueError):
-            return None
-        return None if value < 0 else value  # the app hides negative (absent) phases
+        values = [v for p in "abc" if (v := _value(state, f"{p}{kind}")) is not None]
+        return max(values) if values else None
 
     return get
 
@@ -46,6 +58,8 @@ def _num(key: str) -> Callable[[PileState], Any]:
 @dataclass(frozen=True, kw_only=True)
 class EliteSensorDescription(SensorEntityDescription):
     value_fn: Callable[[PileState], Any]
+    # None: every charger; True: single-phase (7 kW) only; False: three-phase only.
+    single_phase: bool | None = None
 
 
 SENSORS: tuple[EliteSensorDescription, ...] = (
@@ -85,6 +99,7 @@ SENSORS: tuple[EliteSensorDescription, ...] = (
             native_unit_of_measurement=UnitOfElectricPotential.VOLT,
             suggested_display_precision=1,
             value_fn=_num(f"{src}Voltage"),
+            single_phase=False,
         )
         for phase, src in (("l1", "a"), ("l2", "b"), ("l3", "c"))
     ),
@@ -96,8 +111,27 @@ SENSORS: tuple[EliteSensorDescription, ...] = (
             native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
             suggested_display_precision=1,
             value_fn=_num(f"{src}Current"),
+            single_phase=False,
         )
         for phase, src in (("l1", "a"), ("l2", "b"), ("l3", "c"))
+    ),
+    EliteSensorDescription(
+        key="voltage",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=1,
+        value_fn=_max_phase("Voltage"),
+        single_phase=True,
+    ),
+    EliteSensorDescription(
+        key="current",
+        device_class=SensorDeviceClass.CURRENT,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        suggested_display_precision=1,
+        value_fn=_max_phase("Current"),
+        single_phase=True,
     ),
     EliteSensorDescription(
         key="order_code",
@@ -121,8 +155,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(
         EliteSensor(coordinator, pile_id, desc)
-        for pile_id in coordinator.piles
+        for pile_id, pile in coordinator.piles.items()
         for desc in SENSORS
+        if desc.single_phase is None or desc.single_phase == pile.single_phase
     )
 
 

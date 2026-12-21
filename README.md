@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.11%2B-41BDF5.svg" alt="Home Assistant 2024.11+">
-  <img src="https://img.shields.io/badge/versione-0.1.0-orange.svg" alt="Versione 0.1.0">
+  <img src="https://img.shields.io/badge/versione-0.1.1-orange.svg" alt="Versione 0.1.1">
   <img src="https://img.shields.io/badge/connessione-Wi--Fi%20%E2%86%92%20cloud%20FoxESS-2ea043.svg" alt="Wi-Fi verso il cloud FoxESS">
 </p>
 
@@ -47,7 +47,8 @@ Un **dispositivo** per ogni colonnina del tuo account, con queste entità:
 | **Potenza** | sensore (kW) | in tempo reale, via WebSocket |
 | **Energia sessione** | sensore (kWh) | utilizzabile nel cruscotto *Energia* |
 | **Durata sessione** | sensore (min) | |
-| **Tensione / Corrente L1, L2, L3** | sensori (V, A) | sulle monofase L2 e L3 restano *sconosciuto* |
+| **Tensione**, **Corrente** | sensori (V, A) | colonnine monofase (7 kW): un valore unico, come nell'app |
+| **Tensione / Corrente L1, L2, L3** | sensori (V, A) | colonnine trifase |
 | **Energia ultima sessione** | sensore (kWh) | dal riepilogo che il cloud invia a fine ricarica |
 | **Veicolo collegato**, **In carica** | binary sensor | |
 | **Online**, **Guasto** | binary sensor (diagnostica) | |
@@ -219,6 +220,8 @@ automation:
 | *Nessuna colonnina collegata al cloud* | La colonnina è sul Wi‑Fi? Nell'app, a Bluetooth spento, deve rispondere. |
 | Stato **Offline** | La colonnina ha perso il Wi‑Fi (segnale debole, router riavviato). Controlla nell'app. |
 | Potenza ferma, stato che si aggiorna solo ogni minuto | Il WebSocket è caduto (attributo `websocket: false` sul sensore Stato). Si ricollega da solo. Se resta così, controlla che Home Assistant raggiunga Internet. |
+| Tensione o corrente *sconosciuto* durante la ricarica | Scarica la diagnostica (vedi sotto) e allegala a una segnalazione: in `last_messages` → `CHARGING_DATA_SEND` si vedono i campi esatti inviati dal cloud. |
+| Icona dell'integrazione assente (*icon not available*) | Le immagini sono incluse nell'integrazione, ma Home Assistant le mostra solo dalla versione **2026.3**. Aggiorna Home Assistant. |
 | Avvio ricarica rifiutato | Veicolo collegato? Prova lo stesso comando dall'app: se fallisce anche lì, il blocco è sulla colonnina (modalità di avvio, tessera RFID). Il motivo esatto è nei log di debug. |
 | Errore di autenticazione dopo mesi | Password cambiata nell'app: segui la *Riautenticazione* proposta da Home Assistant. |
 
@@ -238,7 +241,7 @@ Nei log trovi ogni messaggio WebSocket ricevuto (`WS GUN_STATUS: ...`) e gli err
 ### Diagnostica da allegare a una segnalazione
 
 Pagina dell'integrazione → menu ⋮ → **Scarica diagnostica**. Il file contiene versione
-dell'integrazione, stato del WebSocket e ultimi dati ricevuti dal cloud; e-mail, password,
+dell'integrazione, stato del WebSocket e ultimi messaggi ricevuti dal cloud così come sono; e-mail, password,
 numeri di serie, MAC e identificativi sono già oscurati.
 
 ---

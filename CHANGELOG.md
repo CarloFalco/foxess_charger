@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1
+
+* **Tensioni e correnti sempre "sconosciuto"**: il cloud non scrive i nomi dei campi come
+  l'app li dichiara (`aVoltage`…), e l'app li legge comunque perché il suo decoder ignora
+  maiuscole e minuscole. Ora l'integrazione fa lo stesso.
+* **Colonnine monofase (7 kW)**: al posto di L1/L2/L3 ci sono un solo sensore *Tensione* e
+  uno *Corrente*, calcolati come nell'app (massimo delle tre fasi). Le vecchie entità
+  L1/L2/L3 restano come *non disponibili*: si possono eliminare.
+* **Icona dell'integrazione**: le immagini sono incluse nella cartella `brand/`. Home
+  Assistant le mostra dalla versione 2026.3; prima compare "icon not available".
+* La diagnostica contiene l'ultimo messaggio ricevuto dal cloud per ogni tipo, così com'è.
+
 ## 0.1.0 — ripartenza da zero
 
 Prima versione della nuova integrazione **Elite Charger (FoxESS)**, dominio `elite_charger`.

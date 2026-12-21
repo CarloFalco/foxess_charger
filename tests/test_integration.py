@@ -167,10 +167,43 @@ async def test_diagnostics_redacted(hass: HomeAssistant, api) -> None:
     await hass.async_block_till_done()
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["integration_version"] == "0.1.0"
+    assert diag["integration_version"] == "0.1.1"
     assert diag["entry"][CONF_PASSWORD] == "**REDACTED**"
     assert diag["entry"][CONF_USERNAME] == "**REDACTED**"
     assert diag["piles"][0]["pile_id"] == "**REDACTED**"
     assert diag["piles"][0]["settings"] == {"electricCurrent": "16"}
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_single_phase_and_key_spelling(hass: HomeAssistant, api) -> None:
+    """7 kW charger, cloud message with lowercase field names (as fastjson2 accepts)."""
+    piles = {"CLD": [{**PILES["CLD"][0], "power": 7}], "BLT": []}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="me@example.com",
+        data={CONF_USERNAME: "me@example.com", CONF_PASSWORD: "pw", CONF_HOST: "charging.foxesscloud.com"},
+    )
+    entry.add_to_hass(hass)
+    with patch(f"{API}.get_piles", AsyncMock(return_value=piles)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.garage_voltage_l1") is None
+    assert hass.states.get("sensor.garage_current_l1") is None
+
+    coordinator = entry.runtime_data
+    coordinator._on_push({"bizType": "GUN_STATUS", "pileId": PILE, "status": "CHARGE"})
+    coordinator._on_push({"bizType": "CHARGING_DATA_SEND", "pileId": PILE, "chargePower": 2.96,
+                          "chargeElectricity": 0.58, "chargeTime": 11,
+                          "avoltage": 229.4, "bvoltage": -1, "cvoltage": -1,
+                          "ACurrent": 12.9, "b_current": -1, "ccurrent": -1, "ordercode": "556"})
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.garage_voltage").state == "229.4"
+    assert hass.states.get("sensor.garage_current").state == "12.9"
+    assert hass.states.get("sensor.garage_power").state == "2.96"
+    assert coordinator.piles[PILE].order_code == "556"
+    assert coordinator.piles[PILE].last_messages["CHARGING_DATA_SEND"]["avoltage"] == 229.4
 
     assert await hass.config_entries.async_unload(entry.entry_id)

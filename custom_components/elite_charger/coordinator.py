@@ -19,6 +19,7 @@ from .api import (
     EliteChargerApi,
     EliteChargerWebSocket,
     normalize_gun_status,
+    normalize_keys,
 )
 from .const import DOMAIN, SCAN_INTERVAL, SESSION_STATES
 
@@ -38,6 +39,8 @@ class PileState:
     order_code: str | None = None
     last_order: dict[str, Any] = field(default_factory=dict)
     run_data: dict[str, Any] = field(default_factory=dict)
+    # Last raw message per bizType, exactly as received: shown in the diagnostics.
+    last_messages: dict[str, Any] = field(default_factory=dict)
 
     @property
     def gun(self) -> dict[str, Any]:
@@ -51,6 +54,14 @@ class PileState:
     @property
     def name(self) -> str:
         return self.info.get("pileName") or self.pile_id
+
+    @property
+    def single_phase(self) -> bool:
+        """7 kW chargers: the app shows one voltage/current (max of the phases)."""
+        try:
+            return int(float(self.info.get("power"))) == 7
+        except (TypeError, ValueError):
+            return False
 
     @property
     def protocol_type(self) -> str | None:
@@ -142,30 +153,33 @@ class EliteChargerCoordinator(DataUpdateCoordinator[dict[str, PileState]]):
         await super().async_shutdown()
 
     def _on_push(self, msg: dict[str, Any]) -> None:
-        biz_type = msg.get("bizType")
-        pile_id = msg.get("pileId") or msg.get("pileID") or msg.get("chargerId")
+        raw = msg
+        msg = normalize_keys(raw)  # keys lowercased: "aVoltage" -> "avoltage"
+        biz_type = msg.get("biztype")
+        pile_id = msg.get("pileid") or msg.get("chargerid")
         state = self.piles.get(pile_id) if pile_id else None
         if state is None and len(self.piles) == 1:
             state = next(iter(self.piles.values()))
         if state is None or not biz_type:
-            _LOGGER.debug("WS ignorato: %s", msg)
+            _LOGGER.debug("WS ignorato: %s", raw)
             return
-        _LOGGER.debug("WS %s: %s", biz_type, msg)
+        _LOGGER.debug("WS %s: %s", biz_type, raw)
+        state.last_messages[biz_type] = raw
 
         if biz_type == "GUN_STATUS":
             status = normalize_gun_status(msg.get("status"))
             if status:
                 state.gun_status = status
                 if status not in SESSION_STATES:
-                    state.charging = {**state.charging, "chargePower": 0.0,
-                                      "aCurrent": 0.0, "bCurrent": 0.0, "cCurrent": 0.0}
+                    state.charging = {**state.charging, "chargepower": 0.0,
+                                      "acurrent": 0.0, "bcurrent": 0.0, "ccurrent": 0.0}
         elif biz_type == "CHARGING_DATA_SEND":
             state.charging = msg
-            if msg.get("orderCode"):
-                state.order_code = msg["orderCode"]
+            if msg.get("ordercode"):
+                state.order_code = msg["ordercode"]
         elif biz_type == "START_CHARGE_NOTICE":
-            if msg.get("orderCode"):
-                state.order_code = msg["orderCode"]
+            if msg.get("ordercode"):
+                state.order_code = msg["ordercode"]
         elif biz_type in ("STOP_CHARGE_NOTICE", "STOP_CHARGE"):
             state.order_code = None
         elif biz_type == "PILE_ORDER":
@@ -174,11 +188,14 @@ class EliteChargerCoordinator(DataUpdateCoordinator[dict[str, PileState]]):
             # The meaning of "type" is not documented in the app: keep it raw.
             state.run_data["pile_status_change"] = {
                 "type": msg.get("type"),
-                "offlineReason": msg.get("offlineReason"),
+                "offlineReason": msg.get("offlinereason"),
             }
         elif biz_type == "RUN_DATA":
-            for item in msg.get("dataList") or []:
-                key = item.get("pileUnitTypeBaseEnum")
+            for item in msg.get("datalist") or []:
+                if not isinstance(item, dict):
+                    continue
+                item = normalize_keys(item)
+                key = item.get("pileunittypebaseenum")
                 if isinstance(key, str):
                     state.run_data[key] = item.get("value")
         else:

@@ -73,6 +73,12 @@
       "current_l3": {
         "name": "Current L3"
       },
+      "voltage": {
+        "name": "Voltage"
+      },
+      "current": {
+        "name": "Current"
+      },
       "order_code": {
         "name": "Order code"
       },
